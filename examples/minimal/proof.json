@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1",
+  "project": "minimal-fixture",
+  "claim": "The Phase 1 runner can validate a bounded proof contract.",
+  "checks": [
+    {
+      "id": "fixture-pass",
+      "name": "Fixture pass",
+      "claim": "The fixture executable returns success.",
+      "required": true,
+      "exec": "examples/minimal/checks/pass.sh",
+      "timeoutSeconds": 5
+    }
+  ]
+}
