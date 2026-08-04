@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/thegeenana/production-proof-kit/schemas/proof-contract.schema.json",
+  "title": "Production Proof Contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "project", "claim", "checks"],
+  "properties": {
+    "schemaVersion": { "const": "1" },
+    "project": { "type": "string", "minLength": 1 },
+    "claim": { "type": "string", "minLength": 1 },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "claim", "required", "exec"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "name": { "type": "string", "minLength": 1 },
+          "claim": { "type": "string", "minLength": 1 },
+          "required": { "type": "boolean" },
+          "exec": { "type": "string", "minLength": 1 },
+          "timeoutSeconds": { "type": "integer", "minimum": 1 }
+        }
+      }
+    }
+  }
+}
