@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+kit_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=../lib/proof.sh
+source "$kit_root/lib/proof.sh"
+
+config_path=""
+evidence_root="$PWD/evidence"
+validate_only=false
+
+usage() {
+  cat <<'USAGE'
+Usage: prove --config <path> --validate-only [--evidence-dir <path>]
+       prove --help
+       prove --version
+
+Phase 1 validates a version 1 proof contract and creates an immutable
+VALIDATED run record. Check execution is introduced in Phase 2.
+USAGE
+}
+
+while (($# > 0)); do
+  case "$1" in
+    --config)
+      (($# >= 2)) || pp_die 2 "--config requires a path"
+      config_path="$2"
+      shift 2
+      ;;
+    --evidence-dir)
+      (($# >= 2)) || pp_die 2 "--evidence-dir requires a path"
+      evidence_root="$2"
+      shift 2
+      ;;
+    --validate-only)
+      validate_only=true
+      shift
+      ;;
+    --help|-h)
+      usage
+      exit 0
+      ;;
+    --version)
+      cat "$kit_root/VERSION"
+      exit 0
+      ;;
+    *)
+      pp_die 2 "unknown argument: $1"
+      ;;
+  esac
+done
+
+[[ -n "$config_path" ]] || pp_die 2 "--config is required"
+[[ -f "$config_path" ]] || pp_die 2 "contract not found: $config_path"
+command -v jq >/dev/null 2>&1 || pp_die 2 "jq is required"
+
+config_path="$(cd "$(dirname "$config_path")" && pwd)/$(basename "$config_path")"
+pp_validate_contract "$config_path" || pp_die 2 "contract validation failed"
+
+if [[ "$validate_only" != true ]]; then
+  pp_die 3 "check execution is not implemented in Phase 1; use --validate-only"
+fi
+
+run_id="$(pp_new_run_id)"
+run_dir="$(pp_create_run_dir "$evidence_root" "$run_id")"
+config_fingerprint="$(pp_sha256 "$config_path")"
+source_revision="$(pp_source_revision)"
+started_at="$(pp_timestamp)"
+
+jq -n \
+  --arg schemaVersion "1" \
+  --arg runId "$run_id" \
+  --arg kitVersion "$(tr -d '\n' < "$kit_root/VERSION")" \
+  --arg project "$(jq -r '.project' "$config_path")" \
+  --arg claim "$(jq -r '.claim' "$config_path")" \
+  --arg sourceRevision "$source_revision" \
+  --arg configurationFingerprint "$config_fingerprint" \
+  --arg startedAt "$started_at" \
+  '{
+    schemaVersion: $schemaVersion,
+    runId: $runId,
+    kitVersion: $kitVersion,
+    project: $project,
+    claim: $claim,
+    sourceRevision: $sourceRevision,
+    configurationFingerprint: $configurationFingerprint,
+    startedAt: $startedAt,
+    completedAt: $startedAt,
+    status: "VALIDATED",
+    checks: []
+  }' > "$run_dir/run.json"
+
+printf 'Contract: VALID\n'
+printf 'Run status: VALIDATED\n'
+printf 'Evidence: %s\n' "$run_dir/run.json"

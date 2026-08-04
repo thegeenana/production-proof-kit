@@ -1,0 +1,20 @@
+name: verify-runner-foundation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate shell syntax
+        run: bash -n bin/prove lib/proof.sh examples/minimal/checks/pass.sh tests/test-runner.sh
+      - name: Test runner lifecycle
+        run: bash tests/test-runner.sh
